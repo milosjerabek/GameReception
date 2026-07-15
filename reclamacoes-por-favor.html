@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reclamações, Por Favor — Hotel Estrela de Lisboa</title>
+<style>
+  :root{
+    --azul:#2f6fb0;        /* azulejo blue */
+    --azul-deep:#1d4a7a;
+    --cream:#f6ecd8;
+    --cream-2:#efe1c4;
+    --ink:#2a2016;
+    --wood:#7a4a24;
+    --wood-dark:#5b3417;
+    --terracotta:#d5673b;
+    --pastel:#f2d9a0;
+    --green:#3f9d5a;
+    --red:#d24141;
+    --gold:#e6b422;
+    --paper:#fbf6e8;
+    --shadow:rgba(40,25,10,.25);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Segoe UI",Verdana,sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(circle at 50% -10%, #bfe0ff 0%, #8fc0ea 45%, #5f97c9 100%);
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  /* azulejo tile pattern */
+  .tiles{
+    position:fixed;inset:0;z-index:0;opacity:.9;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'><rect width='80' height='80' fill='%23f3ead6'/><g fill='none' stroke='%232f6fb0' stroke-width='2.2'><path d='M40 4 C58 22 58 22 76 40 C58 58 58 58 40 76 C22 58 22 58 4 40 C22 22 22 22 40 4 Z'/><circle cx='40' cy='40' r='9'/><path d='M40 20 L46 34 L40 40 L34 34 Z' fill='%232f6fb0' stroke='none'/><path d='M40 60 L46 46 L40 40 L34 46 Z' fill='%232f6fb0' stroke='none'/><path d='M20 40 L34 34 L40 40 L34 46 Z' fill='%232f6fb0' stroke='none'/><path d='M60 40 L46 34 L40 40 L46 46 Z' fill='%232f6fb0' stroke='none'/></g></svg>");
+    background-size:80px 80px;
+  }
+  #app{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:18px 16px 60px;min-height:100vh;display:flex;flex-direction:column}
+
+  /* ---------- HUD ---------- */
+  .hud{
+    display:flex;gap:12px;align-items:stretch;flex-wrap:wrap;
+    background:linear-gradient(#fff8ea,#f1e2c2);
+    border:3px solid var(--wood-dark);border-radius:14px;
+    padding:10px 14px;box-shadow:0 6px 0 var(--shadow);
+  }
+  .hud .brand{display:flex;flex-direction:column;justify-content:center;min-width:180px}
+  .hud .brand b{font-size:1.05rem;letter-spacing:.5px;color:var(--wood-dark)}
+  .hud .brand span{font-size:.72rem;color:#8a6a44}
+  .meters{display:flex;gap:16px;flex:1;flex-wrap:wrap;align-items:center;justify-content:center}
+  .meter{min-width:220px;flex:1}
+  .meter .lab{display:flex;justify-content:space-between;font-size:.74rem;font-weight:700;margin-bottom:3px}
+  .bar{height:16px;border-radius:9px;background:#d9c7a2;border:2px solid var(--wood-dark);overflow:hidden;position:relative}
+  .bar>i{display:block;height:100%;width:100%;transition:width .5s cubic-bezier(.34,1.56,.64,1)}
+  .bar.cred>i{background:linear-gradient(90deg,#4fb96a,#8fe0a2)}
+  .bar.comp>i{background:linear-gradient(90deg,#d24141,#f08a6a)}
+  .wallet{display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:120px;
+    background:var(--wood);color:#ffe9c2;border-radius:10px;padding:6px 12px;border:2px solid var(--wood-dark)}
+  .wallet b{font-size:1.3rem}
+  .wallet span{font-size:.66rem;opacity:.85}
+
+  /* ---------- Panels ---------- */
+  .stage{flex:1;display:flex;flex-direction:column;gap:16px;margin-top:16px}
+  .panel{background:var(--cream);border:3px solid var(--wood-dark);border-radius:16px;box-shadow:0 8px 0 var(--shadow);padding:18px}
+
+  /* ---------- Start screen ---------- */
+  #start{text-align:center;padding:36px 26px}
+  .logo-tram{font-size:3rem;line-height:1}
+  #start h1{font-size:2.5rem;color:var(--wood-dark);letter-spacing:1px;margin:6px 0 2px;text-shadow:2px 2px 0 #fff}
+  #start h2{font-size:1rem;color:var(--terracotta);font-style:italic;margin-bottom:16px}
+  .blurb{max-width:640px;margin:0 auto 18px;font-size:.95rem;line-height:1.55;color:#4a3826}
+  .how{max-width:680px;margin:0 auto 22px;text-align:left;background:var(--paper);border:2px dashed var(--wood);border-radius:12px;padding:14px 18px}
+  .how h3{color:var(--azul-deep);margin-bottom:8px;font-size:1rem}
+  .how li{margin:5px 0 5px 20px;font-size:.88rem;line-height:1.45}
+
+  .btn{
+    cursor:pointer;border:3px solid var(--wood-dark);border-radius:12px;
+    padding:12px 26px;font-size:1.05rem;font-weight:800;letter-spacing:.5px;
+    background:linear-gradient(#ffd873,#eab21f);color:#5b3417;
+    box-shadow:0 5px 0 var(--wood-dark);transition:transform .08s,box-shadow .08s;
+  }
+  .btn:hover{transform:translateY(-2px);box-shadow:0 7px 0 var(--wood-dark)}
+  .btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--wood-dark)}
+  .btn.sm{padding:8px 16px;font-size:.85rem}
+  .btn.blue{background:linear-gradient(#7db6e6,#3f80c0);color:#fff}
+  .btn.ghost{background:linear-gradient(#fbf2df,#efdfba);color:#5b3417}
+
+  /* ---------- Dispute layout ---------- */
+  .dispute{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:820px){.dispute{grid-template-columns:1fr}}
+
+  .desk{position:relative;background:linear-gradient(#cfe6ff,#e9f3ff);border:3px solid var(--wood-dark);border-radius:16px;padding:14px;overflow:hidden;min-height:340px;display:flex;flex-direction:column}
+  .scene-tag{position:absolute;top:8px;left:8px;background:var(--terracotta);color:#fff;font-size:.68rem;font-weight:700;padding:3px 9px;border-radius:20px;z-index:3}
+  .receptionist{flex:1;display:flex;align-items:flex-end;justify-content:center}
+  .receptionist svg{width:100%;max-width:280px;height:auto;filter:drop-shadow(0 6px 6px rgba(0,0,0,.15))}
+  .speech{background:#fff;border:3px solid var(--wood-dark);border-radius:14px;padding:12px 14px;position:relative;margin-top:8px;font-size:.92rem;line-height:1.45;min-height:70px}
+  .speech:before{content:"";position:absolute;top:-14px;left:40px;border:8px solid transparent;border-bottom-color:var(--wood-dark)}
+  .speech:after{content:"";position:absolute;top:-10px;left:42px;border:6px solid transparent;border-bottom-color:#fff}
+  .speech .who{font-size:.68rem;font-weight:800;color:var(--terracotta);letter-spacing:.5px;text-transform:uppercase;display:block;margin-bottom:2px}
+
+  .actions{display:flex;flex-direction:column;gap:12px}
+  .grievance{background:var(--paper);border:2px solid var(--wood);border-radius:12px;padding:12px 14px}
+  .grievance h3{color:var(--azul-deep);font-size:1.05rem;margin-bottom:4px}
+  .grievance p{font-size:.86rem;line-height:1.45;color:#4a3826}
+  .grievance .stake{margin-top:8px;font-size:.8rem;font-weight:700;color:var(--green)}
+
+  .evidence-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:2px}
+  .evidence-head b{font-size:.82rem;color:var(--wood-dark);text-transform:uppercase;letter-spacing:.5px}
+  .evidence{display:flex;flex-wrap:wrap;gap:8px}
+  .ev{cursor:pointer;background:#fff;border:2px solid var(--azul);border-radius:10px;padding:7px 10px;font-size:.78rem;display:flex;align-items:center;gap:6px;transition:transform .1s;position:relative}
+  .ev:hover{transform:translateY(-2px)}
+  .ev .dot{width:8px;height:8px;border-radius:50%;background:#c9b48a}
+  .ev.seen .dot{background:var(--green)}
+  .ev .ic{font-size:1rem}
+
+  .cards{display:flex;flex-direction:column;gap:9px}
+  .cards .hint{font-size:.76rem;color:#8a6a44;font-style:italic;margin-bottom:2px}
+  .card{
+    cursor:pointer;text-align:left;background:linear-gradient(#fffdf6,#f3e8cf);
+    border:2px solid var(--wood);border-radius:11px;padding:11px 13px;font-size:.87rem;line-height:1.4;
+    box-shadow:0 3px 0 var(--shadow);transition:transform .08s,box-shadow .08s;
+  }
+  .card:hover{transform:translateY(-2px);box-shadow:0 5px 0 var(--shadow)}
+  .card:active{transform:translateY(2px);box-shadow:0 1px 0 var(--shadow)}
+  .card b{color:var(--azul-deep)}
+  .card.disabled{opacity:.45;pointer-events:none;filter:grayscale(.4)}
+  .card.locked{border-style:dashed}
+  .card .tag{display:inline-block;font-size:.66rem;background:var(--azul);color:#fff;border-radius:6px;padding:1px 6px;margin-left:6px}
+
+  /* toast / feedback */
+  .toast{position:fixed;left:50%;top:22px;transform:translateX(-50%) translateY(-120%);
+    background:var(--wood-dark);color:#ffe9c2;padding:12px 22px;border-radius:12px;z-index:50;
+    font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.35);transition:transform .35s cubic-bezier(.34,1.56,.64,1);max-width:90vw;text-align:center}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+  .toast.good{background:#256b39}
+  .toast.bad{background:#9c2b2b}
+
+  /* modal */
+  .modal-wrap{position:fixed;inset:0;background:rgba(20,12,4,.6);display:none;align-items:center;justify-content:center;z-index:40;padding:20px}
+  .modal-wrap.show{display:flex}
+  .doc{max-width:460px;width:100%;background:var(--paper);border:3px solid var(--wood-dark);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.4);overflow:hidden;animation:pop .25s ease}
+  @keyframes pop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+  .doc .dh{background:var(--azul);color:#fff;padding:10px 16px;display:flex;justify-content:space-between;align-items:center}
+  .doc .dh b{font-size:1rem}
+  .doc .dh .x{cursor:pointer;font-weight:900;font-size:1.2rem;line-height:1}
+  .doc .db{padding:18px 20px;font-size:.9rem;line-height:1.6;font-family:"Courier New",monospace;color:#3a2c1a;white-space:pre-wrap}
+  .doc .db .hl{background:#fff2a8;padding:0 3px;border-radius:3px;font-weight:700}
+  .doc .foot{padding:10px 16px;background:#efe1c4;font-size:.72rem;color:#8a6a44;font-style:italic;border-top:2px dashed var(--wood)}
+
+  /* resolution */
+  .resolve{text-align:center;padding:26px}
+  .resolve .big{font-size:2rem;font-weight:900;margin:6px 0}
+  .resolve .win{color:var(--green)}
+  .resolve .lose{color:var(--red)}
+  .resolve p{max-width:520px;margin:8px auto;font-size:.92rem;line-height:1.5;color:#4a3826}
+  .stamp{display:inline-block;border:5px solid var(--red);color:var(--red);font-weight:900;font-size:1.4rem;letter-spacing:3px;padding:6px 18px;border-radius:8px;transform:rotate(-9deg);margin:10px 0;opacity:.9}
+  .stamp.ok{border-color:var(--green);color:var(--green)}
+
+  .progress-dots{display:flex;gap:6px;justify-content:center;margin:14px 0}
+  .progress-dots i{width:12px;height:12px;border-radius:50%;background:#d9c7a2;border:2px solid var(--wood)}
+  .progress-dots i.done{background:var(--green)}
+  .progress-dots i.fail{background:var(--red)}
+  .progress-dots i.now{background:var(--gold);animation:pulse 1s infinite}
+  @keyframes pulse{50%{transform:scale(1.25)}}
+
+  .hidden{display:none!important}
+  footer{text-align:center;font-size:.72rem;color:#20456b;margin-top:22px;opacity:.85}
+</style>
+</head>
+<body>
+<div class="tiles"></div>
+<div id="app">
+
+  <!-- HUD -->
+  <div class="hud" id="hud">
+    <div class="brand">
+      <b>🏨 Hotel Estrela de Lisboa</b>
+      <span>Reception · Rua do Alecrim · Chiado</span>
+    </div>
+    <div class="meters">
+      <div class="meter">
+        <div class="lab"><span>🧍 Your Credibility</span><span id="credN">100%</span></div>
+        <div class="bar cred"><i id="credBar"></i></div>
+      </div>
+      <div class="meter">
+        <div class="lab"><span>🛎️ Sr. Bártolo's Composure</span><span id="compN">100%</span></div>
+        <div class="bar comp"><i id="compBar"></i></div>
+      </div>
+    </div>
+    <div class="wallet">
+      <b id="euro">€0</b>
+      <span>reclaimed</span>
+    </div>
+  </div>
+
+  <div class="stage" id="stage"><!-- screens injected here --></div>
+
+  <footer>Reclamações, Por Favor — a Lisbon dispute simulator · Made for Milos 🇵🇹</footer>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="modal-wrap" id="modal">
+  <div class="doc">
+    <div class="dh"><b id="docTitle">Document</b><span class="x" onclick="closeDoc()">✕</span></div>
+    <div class="db" id="docBody"></div>
+    <div class="foot" id="docFoot"></div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   RECEPTIONIST — cartoony SVG with swappable expressions
+   ============================================================ */
+function receptionistSVG(mood){
+  // mood: smug | annoyed | worried | sweating | defeated | neutral
+  const brows = {
+    smug:   `<path d="M96 118 q14 -10 28 -2" /><path d="M156 116 q14 -8 28 2"/>`,
+    annoyed:`<path d="M96 112 q14 8 28 6" /><path d="M156 118 q14 -2 28 -8"/>`,
+    worried:`<path d="M96 116 q14 -8 28 0" /><path d="M156 116 q14 0 28 -8"/>`,
+    sweating:`<path d="M96 114 q14 -6 28 2" /><path d="M156 116 q14 2 28 -6"/>`,
+    defeated:`<path d="M96 122 q14 8 28 4" /><path d="M156 126 q14 -4 28 -8"/>`,
+    neutral:`<path d="M96 116 q14 -4 28 0" /><path d="M156 116 q14 0 28 -4"/>`
+  }[mood]||'';
+  const mouth = {
+    smug:`<path d="M120 176 q30 14 62 -2" fill="none" stroke="#7a3b28" stroke-width="4" stroke-linecap="round"/>`,
+    annoyed:`<path d="M124 182 q28 -6 56 0" fill="none" stroke="#7a3b28" stroke-width="4" stroke-linecap="round"/>`,
+    worried:`<ellipse cx="150" cy="184" rx="14" ry="9" fill="#7a3b28"/>`,
+    sweating:`<path d="M126 186 q26 -10 52 -2" fill="none" stroke="#7a3b28" stroke-width="4" stroke-linecap="round"/>`,
+    defeated:`<path d="M122 190 q30 -18 60 -2" fill="none" stroke="#7a3b28" stroke-width="4" stroke-linecap="round"/>`,
+    neutral:`<path d="M126 182 q26 4 52 0" fill="none" stroke="#7a3b28" stroke-width="4" stroke-linecap="round"/>`
+  }[mood]||'';
+  const sweat = (mood==='sweating'||mood==='defeated'||mood==='worried')
+    ? `<path d="M196 128 q10 16 0 26 q-10 -10 0 -26 Z" fill="#7ec6ee" opacity=".9"/>`
+    : '';
+  const blush = (mood==='defeated'||mood==='sweating')
+    ? `<ellipse cx="104" cy="168" rx="12" ry="7" fill="#f2a0a0" opacity=".6"/>
+       <ellipse cx="196" cy="168" rx="12" ry="7" fill="#f2a0a0" opacity=".6"/>` : '';
+  return `
+  <svg viewBox="0 0 300 320" xmlns="http://www.w3.org/2000/svg">
+    <!-- key rack / wall -->
+    <rect x="0" y="0" width="300" height="150" fill="#e7d7b6"/>
+    <g stroke="#b89a63" stroke-width="3">
+      <line x1="40" y1="30" x2="260" y2="30"/>
+    </g>
+    <g>
+      <text x="150" y="24" font-size="13" text-anchor="middle" fill="#8a6a44" font-family="Georgia">✦ RECEPÇÃO ✦</text>
+      ${[60,110,160,210,240].map(x=>`<g><circle cx="${x}" cy="34" r="3" fill="#8a6a44"/><rect x="${x-4}" y="36" width="8" height="14" rx="2" fill="#d9b24a"/><rect x="${x-2}" y="48" width="4" height="8" fill="#d9b24a"/></g>`).join('')}
+    </g>
+    <!-- body / vest -->
+    <path d="M70 320 q0 -80 80 -80 q80 0 80 80 Z" fill="#7a2f2f"/>
+    <path d="M110 250 L150 320 L190 250 Z" fill="#f4ede0"/>
+    <path d="M146 250 l4 40 l4 -40 Z" fill="#c99a2e"/>
+    <circle cx="150" cy="272" r="3" fill="#c99a2e"/><circle cx="150" cy="292" r="3" fill="#c99a2e"/>
+    <!-- collar -->
+    <path d="M120 246 l30 20 l30 -20 l-8 -8 l-22 12 l-22 -12 Z" fill="#fff"/>
+    <!-- neck -->
+    <rect x="134" y="222" width="32" height="26" rx="10" fill="#e8b48a"/>
+    <!-- head -->
+    <ellipse cx="150" cy="168" rx="66" ry="70" fill="#f0c39a"/>
+    <!-- ears -->
+    <ellipse cx="86" cy="170" rx="10" ry="14" fill="#e8b48a"/>
+    <ellipse cx="214" cy="170" rx="10" ry="14" fill="#e8b48a"/>
+    <!-- hair -->
+    <path d="M84 150 q0 -66 66 -66 q66 0 66 66 q-20 -26 -66 -26 q-46 0 -66 26 Z" fill="#4a3526"/>
+    <path d="M150 84 q40 0 60 44 q-24 -20 -60 -20 q-36 0 -60 20 q20 -44 60 -44 Z" fill="#5a4230"/>
+    <!-- moustache -->
+    <path d="M120 170 q30 12 60 0 q-8 12 -30 12 q-22 0 -30 -12 Z" fill="#4a3526"/>
+    <!-- eyes -->
+    <ellipse cx="122" cy="150" rx="13" ry="14" fill="#fff"/>
+    <ellipse cx="178" cy="150" rx="13" ry="14" fill="#fff"/>
+    <circle cx="${mood==='smug'?126:122}" cy="152" r="6" fill="#3a2a1a"/>
+    <circle cx="${mood==='smug'?182:178}" cy="152" r="6" fill="#3a2a1a"/>
+    <!-- brows -->
+    <g stroke="#4a3526" stroke-width="6" stroke-linecap="round" fill="none">${brows}</g>
+    ${blush}
+    ${mouth}
+    ${sweat}
+    <!-- nametag -->
+    <rect x="176" y="262" width="46" height="16" rx="3" fill="#d9b24a" stroke="#8a6a44"/>
+    <text x="199" y="274" font-size="9" text-anchor="middle" fill="#3a2a1a" font-family="Georgia">BÁRTOLO</text>
+  </svg>`;
+}
+
+/* ============================================================
+   SCENARIOS
+   ============================================================ */
+const SCENARIOS = [
+  {
+    id:1, tag:"Room 214 · Check-out",
+    title:"The Phantom Minibar",
+    complaint:"Your bill has a €48 minibar charge. You never opened the minibar — you don't even drink the €9 tonic water. Demand it removed.",
+    stake:48,
+    opener:{mood:"smug", who:"Sr. Bártolo", text:"The system does not lie, senhor. Forty-eight euros of minibar. Peanuts, two beers, a Toblerone. You enjoyed them, no?"},
+    evidence:[
+      {id:"bill", ic:"🧾", name:"Itemised bill", title:"Itemised Folio — Room 214",
+        body:`HOTEL ESTRELA DE LISBOA\nMinibar charges:\n  2x Sagres beer .... €7.00\n  Peanuts .......... €4.00\n  Toblerone ........ €6.00\n  Restock fee ...... €31.00\n----------------------------\nTOTAL ............ €48.00\nPosted: 14 JUL, {hl}09:52{/hl}`,
+        foot:"Note the posting time and that suspicious 'restock fee'."},
+      {id:"photo", ic:"📷", name:"Your minibar photo", title:"Photo — sealed minibar",
+        body:`[Photo taken by you]\nTimestamp: 14 JUL, {hl}08:40{/hl}\n\nThe minibar door still has the paper\nhygiene seal INTACT across the opening.\nNothing removed. Beers untouched.`,
+        foot:"You photographed it while packing, before check-out."},
+      {id:"receipt", ic:"⏱️", name:"Check-out receipt", title:"Check-out confirmation",
+        body:`Guest checked out: 14 JUL, {hl}09:10{/hl}\nKey card returned. Room vacated.\n\nMinibar charge posted: 09:52\n(42 minutes AFTER you left)`,
+        foot:"You were already at the airport tram by 09:52."}
+    ],
+    rounds:[
+      { objMood:"smug", obj:"You certainly consumed something. Guests always say they didn't.",
+        cards:[
+          {t:"Here is a <b>time-stamped photo</b> of the minibar with its hygiene seal still intact this morning.", correct:true, need:"photo", dmg:34, retort:"...A photo? The seal is... hm. That is only one angle!"},
+          {t:"Maybe my roommate drank them without telling me.", correct:false, dmg:22, retort:"So SOMEONE drank them. Charge stands, obrigado."},
+          {t:"I don't like beer, so obviously I didn't touch it.", correct:false, dmg:14, retort:"Taste is not evidence, senhor."}
+        ]},
+      { objMood:"annoyed", obj:"A photo proves nothing about WHEN. You could have taken it days ago.",
+        cards:[
+          {t:"The photo metadata reads <b>08:40 today</b> — before I even checked out.", correct:true, need:"photo", dmg:28, retort:"The metadata... yes, I see the timestamp. Irritating."},
+          {t:"Trust me, I'm an honest person.", correct:false, dmg:18, retort:"Honesty is not a receipt."},
+          {t:"Fine, whatever, just this once believe me.", correct:false, dmg:16, retort:"I believe the system."}
+        ]},
+      { objMood:"worried", obj:"Even so, the charge was entered by our night staff. It is official.",
+        cards:[
+          {t:"The charge posted at <b>09:52</b> — 42 minutes AFTER my 09:10 check-out. Impossible.", correct:true, need:"receipt", dmg:40, retort:"Nine... fifty-two? But you had left. This is... embarrassing."},
+          {t:"Your night staff are probably lazy.", correct:false, dmg:20, retort:"Insulting my colleagues will not help you."},
+          {t:"There's a €31 'restock fee' which is clearly fake.", correct:true, need:"bill", dmg:26, retort:"The restock fee is... standard. Mostly. Usually. Ai."}
+        ]}
+    ]
+  },
+  {
+    id:2, tag:"Booking #LX-8842",
+    title:"The 'Sea View' That Wasn't",
+    complaint:"You paid a €70 premium for a 'Vista de Mar' (sea view). Your window faces a concrete airshaft. You want the premium refunded.",
+    stake:70,
+    opener:{mood:"smug", who:"Sr. Bártolo", text:"Vista de Mar? You have a lovely view of... architecture. And if you lean out, and tilt, you can see a sliver of the Tejo. Technically water."},
+    evidence:[
+      {id:"conf", ic:"✉️", name:"Booking email", title:"Booking confirmation #LX-8842",
+        body:`Room type: DOUBLE SUPERIOR\nUpgrade: {hl}VISTA DE MAR (+€70){/hl}\nDescription: "Unobstructed views over\nthe Tagus estuary and 25 de Abril bridge."\n\nCharged to card ending 4417.`,
+        foot:"The word 'unobstructed' is going to be useful."},
+      {id:"win", ic:"🧱", name:"Window photo", title:"Photo — your actual window",
+        body:`[Photo from Room 512]\nThe entire frame is a grey concrete\nairshaft wall, {hl}2 metres away{/hl}.\nNo sky. No water. A pigeon.`,
+        foot:"Definitely obstructed. Definitely not the sea."},
+      {id:"broch", ic:"📖", name:"Hotel brochure", title:"Hotel brochure — p.4",
+        body:`"Our VISTA DE MAR rooms (floors 6-8)\nguarantee a {hl}full frontal view of the river{/hl}.\nAirshaft-facing rooms are classified\nINTERIOR and carry no premium."`,
+        foot:"You are on floor 5. The brochure's own words trap them."}
+    ],
+    rounds:[
+      { objMood:"smug", obj:"A view is subjective, senhor. Beauty is in the eye.",
+        cards:[
+          {t:"My confirmation promised an <b>'unobstructed view over the Tagus'</b> — this is a wall.", correct:true, need:"conf", dmg:32, retort:"'Unobstructed'... we really wrote that? Bold of us."},
+          {t:"I think concrete is ugly.", correct:false, dmg:16, retort:"Then close the curtains. Charge stands."},
+          {t:"Every room should have a sea view for that price.", correct:false, dmg:14, retort:"That is not how hotels work, senhor."}
+        ]},
+      { objMood:"annoyed", obj:"Perhaps you booked the wrong room. Not our fault.",
+        cards:[
+          {t:"Here's the photo: solid concrete <b>2 metres away</b>. A pigeon has a better view than me.", correct:true, need:"win", dmg:30, retort:"The pigeon... yes. That is not the Tejo. I concede the pigeon."},
+          {t:"I'll leave a bad review online.", correct:false, dmg:18, retort:"Threats. How original."},
+          {t:"You should upgrade me to the presidential suite.", correct:false, dmg:12, retort:"Ambitious. No."}
+        ]},
+      { objMood:"sweating", obj:"Floor 5 rooms are... premium-adjacent. Basically sea view.",
+        cards:[
+          {t:"Your OWN brochure says <b>Vista de Mar is floors 6-8</b>, and airshaft rooms are 'INTERIOR, no premium'.", correct:true, need:"broch", dmg:44, retort:"Our own brochure... against me. Betrayed by page four."},
+          {t:"'Premium-adjacent' isn't a real thing.", correct:true, dmg:20, retort:"...It sounded better in my head."},
+          {t:"I demand you demolish the wall.", correct:false, dmg:16, retort:"I will not be demolishing the building today."}
+        ]}
+    ]
+  },
+  {
+    id:3, tag:"Room 512 · August",
+    title:"The Broken A/C in a Heatwave",
+    complaint:"The A/C died on a 39°C night. You reported it twice; nobody came. You slept in a sauna. You want one night (€120) refunded.",
+    stake:120,
+    opener:{mood:"smug", who:"Sr. Bártolo", text:"A little warm? This is Lisboa in August, senhor. We call it 'atmosphere'. It is free of charge, in fact."},
+    evidence:[
+      {id:"log", ic:"📓", name:"Maintenance log", title:"Maintenance log — Room 512",
+        body:`23:14 — Guest 512 reports A/C not cooling.\n23:52 — Guest 512 calls again. {hl}"No technician available."{/hl}\n(no further entries)\n\nWork order: NEVER OPENED.`,
+        foot:"Their own log admits you called twice and nobody came."},
+      {id:"weather", ic:"🌡️", name:"Weather report", title:"IPMA weather bulletin",
+        body:`Lisboa, night of 22 Aug:\nLow temperature: {hl}31°C{/hl}\nDaytime high: 39°C\nRed heat warning issued by IPMA.`,
+        foot:"Even the night didn't drop below 31°C."},
+      {id:"policy", ic:"📜", name:"Guest charter", title:"Hotel Guest Charter — clause 7",
+        body:`"Clause 7: In the event of a\n{hl}climate-control failure lasting >2 hours{/hl},\nthe hotel shall refund the affected\nnight in full upon request."`,
+        foot:"You have this in writing. Clause 7 is your sword."}
+    ],
+    rounds:[
+      { objMood:"smug", obj:"Did you even report it? People complain the next morning to get free nights.",
+        cards:[
+          {t:"Your <b>own maintenance log</b> shows I called at 23:14 AND 23:52.", correct:true, need:"log", dmg:34, retort:"The log... yes. Twice. I was hoping you'd forgotten."},
+          {t:"I definitely told someone, I think.", correct:false, dmg:18, retort:"'I think' is not a timestamp."},
+          {t:"It's your job to check every room.", correct:false, dmg:12, retort:"We have 200 rooms, senhor, not 200 of me."}
+        ]},
+      { objMood:"annoyed", obj:"It was probably just a bit stuffy. Open a window.",
+        cards:[
+          {t:"IPMA logged a <b>31°C low</b> under a red heat warning. That's not 'stuffy', that's dangerous.", correct:true, need:"weather", dmg:30, retort:"Thirty-one at night... fine, it was a furnace. I admit the furnace."},
+          {t:"I'm just not used to warm weather.", correct:false, dmg:16, retort:"Then Lisboa is not for you."},
+          {t:"The window doesn't even open.", correct:false, dmg:14, retort:"Now THAT would be a different complaint."}
+        ]},
+      { objMood:"worried", obj:"Even if it was hot, we have no obligation to refund anything.",
+        cards:[
+          {t:"<b>Clause 7 of your Guest Charter</b>: A/C failure over 2 hours = full night refunded on request. I'm requesting.", correct:true, need:"policy", dmg:46, retort:"Clause seven. In our own charter. You've done your homework, cruelmente."},
+          {t:"I'll call the tourism authority.", correct:false, dmg:20, retort:"Go ahead, they are also on holiday."},
+          {t:"The log shows the work order was NEVER opened.", correct:true, need:"log", dmg:24, retort:"Never opened... that is difficult to explain away, yes."}
+        ]}
+    ]
+  },
+  {
+    id:4, tag:"Card ••4417",
+    title:"The Double Charge",
+    complaint:"One night, one room — but your card was charged twice. You want the duplicate €95 reversed.",
+    stake:95,
+    opener:{mood:"smug", who:"Sr. Bártolo", text:"Two charges? Then you must have stayed two nights. Or perhaps ordered a very expensive coffee. The machine is never wrong."},
+    evidence:[
+      {id:"stmt", ic:"💳", name:"Card statement", title:"Card statement ••4417",
+        body:`14 JUL  HOTEL ESTRELA  €95.00\n14 JUL  HOTEL ESTRELA  €95.00\n           {hl}(same day, same amount){/hl}\n\nTwo identical charges, 3 minutes apart.`,
+        foot:"Two identical amounts, same day, minutes apart."},
+      {id:"res", ic:"🔑", name:"Reservation", title:"Reservation record",
+        body:`Reservation #LX-8842\nNights: {hl}1 (one){/hl}\nRate: €95.00 / night\nCheck-in 13 JUL — Check-out 14 JUL`,
+        foot:"One reservation. One night. One rate."},
+      {id:"term", ic:"🖥️", name:"Terminal receipt", title:"POS terminal log",
+        body:`Txn 1: 09:03:11  APPROVED €95\nTxn 2: 09:06:44  APPROVED €95\n{hl}"Txn 2: cashier re-swiped — terminal timeout"{/hl}`,
+        foot:"Even the terminal blames a re-swipe, not you."}
+    ],
+    rounds:[
+      { objMood:"smug", obj:"Two charges means two stays. Simple mathematics.",
+        cards:[
+          {t:"My reservation record clearly says <b>Nights: 1</b>. One room, one night.", correct:true, need:"res", dmg:34, retort:"One night... the file agrees with you. Annoying file."},
+          {t:"Maybe I sleepwalked and booked again.", correct:false, dmg:18, retort:"Then that is a booking, senhor. No refund for sleepwalkers."},
+          {t:"Your maths is bad.", correct:false, dmg:12, retort:"My maths is impeccable. My mood, less so now."}
+        ]},
+      { objMood:"annoyed", obj:"Perhaps one charge was for a service — the coffee, the spa.",
+        cards:[
+          {t:"Both charges are <b>exactly €95</b>, three minutes apart. No coffee costs €95.", correct:true, need:"stmt", dmg:32, retort:"Identical to the cent... that is not a cappuccino, no."},
+          {t:"I never even used the spa.", correct:false, dmg:14, retort:"Absence of spa is not proof, senhor."},
+          {t:"Your coffee IS overpriced though.", correct:false, dmg:10, retort:"The coffee is a separate grievance. Focus."}
+        ]},
+      { objMood:"sweating", obj:"The system approved both. The system is authoritative.",
+        cards:[
+          {t:"Your OWN terminal log says <b>'Txn 2: cashier re-swiped — terminal timeout'</b>. It's a duplicate, admitted.", correct:true, need:"term", dmg:46, retort:"Re-swiped... the terminal confessed before I could. Fine. FINE."},
+          {t:"Computers are always wrong.", correct:false, dmg:16, retort:"You just said trust the photo evidence. Make up your mind."},
+          {t:"One reservation cannot equal two payments — arithmetic.", correct:true, dmg:22, retort:"...Arithmetic, my old enemy."}
+        ]}
+    ]
+  },
+  {
+    id:5, tag:"The Final Boss",
+    title:"The 'Included' Breakfast",
+    complaint:"Your rate said 'breakfast included', yet you were charged €18/day for 3 days (€54). Sr. Bártolo has had ENOUGH of you. Win this and he breaks.",
+    stake:54,
+    opener:{mood:"annoyed", who:"Sr. Bártolo", text:"You again. The pastéis de nata eater. Breakfast is 'included' the way hope is included with life — spiritually. The €54 stays."},
+    evidence:[
+      {id:"rate", ic:"🏷️", name:"Rate confirmation", title:"Rate plan — LX-8842",
+        body:`Rate plan: {hl}"BED & BREAKFAST"{/hl}\nBreakfast: INCLUDED (0.00)\nDaily rate: €95 incl. buffet pequeno-almoço\n\nSelected at booking, 11 JUL.`,
+        foot:"The rate plan literally has 'breakfast' in its name."},
+      {id:"menu", ic:"🍽️", name:"Charged receipts", title:"Restaurant charges",
+        body:`Restaurante Estrela:\n 12 JUL  Buffet ... €18.00\n 13 JUL  Buffet ... €18.00\n 14 JUL  Buffet ... €18.00\n {hl}All charged to room 512{/hl} — total €54`,
+        foot:"You were charged for the exact breakfast that was included."},
+      {id:"sign", ic:"🪧", name:"Lobby sign photo", title:"Photo — lobby easel sign",
+        body:`[Photo of lobby easel]\n"BEM-VINDO! Guests on B&B rates enjoy\n{hl}complimentary buffet breakfast{/hl},\n07:00–10:30, Restaurante Estrela."`,
+        foot:"The hotel advertises this in its own lobby."},
+      {id:"loyal", ic:"⭐", name:"Loyalty note", title:"Your loyalty status",
+        body:`Guest: MILOS\nStatus: {hl}GOLD — 4 disputes won this stay{/hl}\nNote from mgmt: "Please, just give this\nguest whatever he wants. — Direção"`,
+        foot:"Even management has surrendered. Use it."}
+    ],
+    rounds:[
+      { objMood:"smug", obj:"Prove breakfast was ever included. I dare you.",
+        cards:[
+          {t:"My rate plan is literally named <b>'BED & BREAKFAST'</b>, breakfast €0.00.", correct:true, need:"rate", dmg:30, retort:"Named after breakfast... a cruel, literal name."},
+          {t:"Everyone knows hotels do free breakfast.", correct:false, dmg:16, retort:"'Everyone knows' is the anthem of the wrong, senhor."},
+          {t:"I ate a lot, so it should be free.", correct:false, dmg:12, retort:"That logic is... uniquely yours."}
+        ]},
+      { objMood:"annoyed", obj:"Then why were you charged, hmm? The charge implies you owed it.",
+        cards:[
+          {t:"I was charged <b>€18 × 3 = €54</b> for the exact buffet my rate already included. Double-dipping.", correct:true, need:"menu", dmg:30, retort:"Charged for the free thing... yes, that is theft with extra steps. Ours."},
+          {t:"I want a formal apology in writing.", correct:false, dmg:14, retort:"One grievance at a time, glutton."},
+          {t:"The nata were stale anyway.", correct:false, dmg:10, retort:"SLANDER. Our nata are perfect."}
+        ]},
+      { objMood:"worried", obj:"That is your word. Words are wind.",
+        cards:[
+          {t:"Your OWN lobby sign photo: <b>'B&B guests enjoy complimentary buffet breakfast'</b>.", correct:true, need:"sign", dmg:34, retort:"My own easel, in my own lobby, testifying against me. Traitor furniture."},
+          {t:"I'll stand in the lobby and shout about it.", correct:false, dmg:18, retort:"Please don't. The nata people are eating."},
+          {t:"Words may be wind, but receipts are stone.", correct:true, dmg:20, retort:"...That was almost poetic. Still no."}
+        ]},
+      { objMood:"sweating", obj:"I... I have one card left. You are just one difficult guest!",
+        cards:[
+          {t:"I'm <b>GOLD status, 4 disputes won</b>, and your own management wrote: 'give this guest whatever he wants.'", correct:true, need:"loyal", dmg:50, retort:"Direção has abandoned me. I have nothing left. You... win. Take the €54. Take the nata. Take Lisboa."},
+          {t:"Just give up already, Bártolo.", correct:false, dmg:16, retort:"Never! ...well. Almost never."},
+          {t:"I've beaten every argument you have. Check the record.", correct:true, dmg:26, retort:"The record... is a wall of your victories. Ai, ai, ai."}
+        ]}
+    ]
+  }
+];
+
+/* ============================================================
+   GAME STATE
+   ============================================================ */
+let state = {
+  idx:0, cred:100, comp:100, euro:0,
+  roundIdx:0, seen:{}, results:[]
+};
+
+const stage = document.getElementById('stage');
+const hud = document.getElementById('hud');
+
+function setMeters(){
+  document.getElementById('credBar').style.width = Math.max(0,state.cred)+'%';
+  document.getElementById('compBar').style.width = Math.max(0,state.comp)+'%';
+  document.getElementById('credN').textContent = Math.max(0,Math.round(state.cred))+'%';
+  document.getElementById('compN').textContent = Math.max(0,Math.round(state.comp))+'%';
+  document.getElementById('euro').textContent = '€'+state.euro;
+}
+
+function toast(msg, kind){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className='toast show '+(kind||'');
+  clearTimeout(t._t); t._t=setTimeout(()=>t.className='toast '+(kind||''),1900);
+}
+
+/* ---------- Document modal ---------- */
+function fmt(s){return s.replace(/\{hl\}/g,'<span class="hl">').replace(/\{\/hl\}/g,'</span>');}
+function openDoc(ev){
+  document.getElementById('docTitle').textContent=ev.title;
+  document.getElementById('docBody').innerHTML=fmt(ev.body);
+  document.getElementById('docFoot').textContent=ev.foot;
+  document.getElementById('modal').classList.add('show');
+  state.seen[ev.id]=true;
+  // refresh evidence chips
+  document.querySelectorAll('.ev[data-ev="'+ev.id+'"]').forEach(e=>e.classList.add('seen'));
+}
+function closeDoc(){document.getElementById('modal').classList.remove('show');}
+document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeDoc();});
+
+/* ============================================================
+   SCREENS
+   ============================================================ */
+function showStart(){
+  hud.classList.add('hidden');
+  stage.innerHTML = `
+  <div class="panel" id="start">
+    <div class="logo-tram">🚋🌊</div>
+    <h1>RECLAMAÇÕES, POR FAVOR</h1>
+    <h2>“Complaints, Please” — a Lisbon hotel dispute simulator</h2>
+    <p class="blurb">
+      Welcome to the <b>Hotel Estrela de Lisboa</b>, where the azulejos are pretty, the nata are
+      perfect, and the bill is <i>creatively</i> inflated. Standing between you and your refunds is
+      <b>Sr. Bártolo</b> — the most gloriously stubborn receptionist in the Chiado.
+      Examine your evidence, pick the right arguments, and grind down his composure until he caves.
+    </p>
+    <div class="how">
+      <h3>📋 How disputes work</h3>
+      <ul>
+        <li>🔎 <b>Examine your evidence</b> — click each document. It reveals which arguments actually hold up.</li>
+        <li>🗣️ <b>Pick an argument card</b> to rebut Bártolo. A <b>correct, evidence-backed</b> argument drains his <span style="color:var(--red);font-weight:700">Composure</span>.</li>
+        <li>⚠️ A weak or bluffing argument backfires and drains <span style="color:var(--green);font-weight:700">your Credibility</span> — and he gets smug.</li>
+        <li>🏆 Empty his Composure to <b>win the reimbursement</b>. Let your Credibility hit zero and the dispute is <b>lost</b>.</li>
+        <li>🇵🇹 Win across <b>5 escalating scenarios</b> to become the Terror of the Chiado.</li>
+      </ul>
+    </div>
+    <button class="btn" onclick="startGame()">Approach the desk 🛎️</button>
+  </div>`;
+}
+
+function startGame(){
+  state={idx:0,cred:100,comp:100,euro:0,roundIdx:0,seen:{},results:[]};
+  hud.classList.remove('hidden');
+  setMeters();
+  showScenarioIntro();
+}
+
+function progressDots(currentState){
+  return `<div class="progress-dots">`+SCENARIOS.map((s,i)=>{
+    let cls = state.results[i]==='win'?'done':state.results[i]==='lose'?'fail':(i===state.idx?'now':'');
+    return `<i class="${cls}"></i>`;
+  }).join('')+`</div>`;
+}
+
+function showScenarioIntro(){
+  const sc=SCENARIOS[state.idx];
+  stage.innerHTML=`
+  <div class="panel resolve">
+    <div style="font-size:.8rem;color:var(--terracotta);font-weight:800;letter-spacing:1px">SCENARIO ${sc.id} OF 5 · ${sc.tag}</div>
+    <div class="big" style="color:var(--wood-dark)">${sc.title}</div>
+    ${progressDots()}
+    <p>${sc.complaint}</p>
+    <p style="color:var(--green);font-weight:800;font-size:1.05rem">💶 At stake: €${sc.stake} reimbursement</p>
+    <button class="btn blue" onclick="beginDispute()">Make your complaint →</button>
+  </div>`;
+}
+
+function beginDispute(){
+  const sc=SCENARIOS[state.idx];
+  state.roundIdx=0;
+  // reset composure per scenario, keep credibility carrying over lightly? -> reset both for fairness
+  state.comp=100;
+  if(state.cred<40) state.cred=Math.min(100,state.cred+25); // small mercy between rounds
+  setMeters();
+  renderDispute(sc.opener.mood, sc.opener.who, sc.opener.text);
+}
+
+function currentRound(){return SCENARIOS[state.idx].rounds[state.roundIdx];}
+
+function renderDispute(mood, who, speech){
+  const sc=SCENARIOS[state.idx];
+  const rd=currentRound();
+  const evChips = sc.evidence.map(ev=>`
+    <div class="ev ${state.seen[ev.id]?'seen':''}" data-ev="${ev.id}" onclick='openDocById("${ev.id}")'>
+      <span class="ic">${ev.ic}</span>${ev.name}<span class="dot"></span>
+    </div>`).join('');
+
+  const cards = rd.cards.map((c,i)=>{
+    const locked = c.need && !state.seen[c.need];
+    return `<button class="card ${locked?'locked':''}" data-i="${i}" onclick="playCard(${i})">
+      ${c.t}${c.need?`<span class="tag">${locked?'🔒 needs evidence':'✓ evidence ready'}</span>`:''}
+    </button>`;
+  }).join('');
+
+  stage.innerHTML=`
+  <div class="dispute">
+    <div class="desk">
+      <div class="scene-tag">Scenario ${sc.id} · Round ${state.roundIdx+1}/${sc.rounds.length}</div>
+      <div class="receptionist">${receptionistSVG(mood)}</div>
+      <div class="speech"><span class="who">${who||'Sr. Bártolo'}</span>${speech}</div>
+    </div>
+    <div class="actions">
+      <div class="grievance">
+        <h3>📣 Your complaint: ${sc.title}</h3>
+        <p>${sc.complaint}</p>
+        <div class="stake">💶 At stake: €${sc.stake}</div>
+      </div>
+      <div>
+        <div class="evidence-head"><b>🗂️ Your evidence</b><span style="font-size:.7rem;color:#8a6a44">click to examine</span></div>
+        <div class="evidence">${evChips}</div>
+      </div>
+      <div class="cards">
+        <div class="hint">Bártolo says the above. Choose your rebuttal:</div>
+        ${cards}
+      </div>
+    </div>
+  </div>`;
+}
+
+function openDocById(id){
+  const sc=SCENARIOS[state.idx];
+  const ev=sc.evidence.find(e=>e.id===id);
+  openDoc(ev);
+  // re-render cards to unlock any that needed this evidence
+  const rd=currentRound();
+  document.querySelectorAll('.card').forEach(btn=>{
+    const c=rd.cards[+btn.dataset.i];
+    if(c.need && state.seen[c.need]){
+      btn.classList.remove('locked');
+      const tag=btn.querySelector('.tag'); if(tag) tag.textContent='✓ evidence ready';
+    }
+  });
+}
+
+let busy=false;
+function playCard(i){
+  if(busy) return;
+  const sc=SCENARIOS[state.idx];
+  const rd=currentRound();
+  const c=rd.cards[i];
+  const locked = c.need && !state.seen[c.need];
+  busy=true;
+
+  if(locked){
+    busy=false;
+    toast('🔒 Examine the "'+sc.evidence.find(e=>e.id===c.need).name+'" first!','bad');
+    // flash the needed evidence chip
+    const chip=document.querySelector('.ev[data-ev="'+c.need+'"]');
+    if(chip){chip.style.boxShadow='0 0 0 3px var(--gold)';setTimeout(()=>chip.style.boxShadow='',700);}
+    return;
+  }
+
+  if(c.correct){
+    state.comp=Math.max(0,state.comp - c.dmg);
+    toast('✔ Point landed! −'+c.dmg+' composure','good');
+  }else{
+    state.cred=Math.max(0,state.cred - c.dmg);
+    toast('✘ Backfired! −'+c.dmg+' credibility','bad');
+  }
+  setMeters();
+
+  // choose reaction mood
+  let mood = c.correct ? (state.comp<=0?'defeated':state.comp<40?'sweating':state.comp<70?'worried':'annoyed')
+                       : 'smug';
+  // update speech + face
+  const speechEl=document.querySelector('.speech');
+  const svgWrap=document.querySelector('.receptionist');
+  if(svgWrap) svgWrap.innerHTML=receptionistSVG(mood);
+  if(speechEl) speechEl.innerHTML=`<span class="who">Sr. Bártolo</span>${c.retort}`;
+
+  // disable cards briefly
+  document.querySelectorAll('.card').forEach(b=>b.classList.add('disabled'));
+
+  setTimeout(()=>{
+    busy=false;
+    // check end conditions
+    if(state.comp<=0){ endScenario(true); return; }
+    if(state.cred<=0){ endScenario(false); return; }
+    // advance round if there are more, else if composure not empty it's a loss on last round
+    if(state.roundIdx < sc.rounds.length-1){
+      state.roundIdx++;
+      const nr=currentRound();
+      renderDispute(nr.objMood, 'Sr. Bártolo', nr.obj);
+    }else{
+      // out of rounds but composure remains -> he holds firm (partial). Treat as loss unless comp low
+      if(state.comp<=25){ endScenario(true,true); }
+      else endScenario(false,true);
+    }
+  }, 1050);
+}
+
+function endScenario(win, ranOut){
+  const sc=SCENARIOS[state.idx];
+  state.results[state.idx]= win?'win':'lose';
+  if(win) state.euro += sc.stake;
+  setMeters();
+
+  const last = state.idx===SCENARIOS.length-1;
+  stage.innerHTML=`
+  <div class="panel resolve">
+    <div class="receptionist" style="max-width:200px;margin:0 auto">${receptionistSVG(win?'defeated':'smug')}</div>
+    <div class="stamp ${win?'ok':''}">${win?'REEMBOLSADO':'INDEFERIDO'}</div>
+    <div class="big ${win?'win':'lose'}">${win?'You won the dispute!':'Bártolo held firm.'}</div>
+    ${progressDots()}
+    <p>${win
+       ? `Sr. Bártolo sighs, stamps your folio, and slides <b>€${sc.stake}</b> back across the desk. ${ranOut?'You wore him down just in time.':''} “Boa. But do not think this makes us friends.”`
+       : `${ranOut?'You ran out of arguments and Bártolo kept his composure.':'Your credibility collapsed and Bártolo smells blood.'} “Better luck next time, senhor. The €${sc.stake} is ours.”`}
+    </p>
+    <p style="font-weight:800;color:var(--wood-dark)">💶 Total reclaimed so far: €${state.euro}</p>
+    ${last
+      ? `<button class="btn" onclick="showEnd()">See your final verdict 🏆</button>`
+      : `<button class="btn blue" onclick="nextScenario()">Next dispute →</button>
+         ${!win?`<button class="btn ghost sm" onclick="retryScenario()" style="margin-top:8px">Try this one again ↺</button>`:''}`}
+  </div>`;
+}
+
+function retryScenario(){ state.seen={}; beginDispute(); }
+function nextScenario(){ state.idx++; state.seen={}; showScenarioIntro(); }
+
+function showEnd(){
+  const wins=state.results.filter(r=>r==='win').length;
+  const maxEuro=SCENARIOS.reduce((a,s)=>a+s.stake,0);
+  let rank,desc,emoji;
+  if(state.euro>=maxEuro){rank="TERROR OF THE CHIADO";emoji="👑";desc="A flawless campaign. Bártolo has requested a transfer to a hotel where you are not a guest.";}
+  else if(wins>=4){rank="MASTER OF RECLAMAÇÕES";emoji="🏆";desc="Feared at every front desk in Lisbon. Bártolo now hides when he sees you approach.";}
+  else if(wins>=3){rank="SEASONED COMPLAINANT";emoji="🥈";desc="A worthy adversary. You left with your dignity and most of your euros.";}
+  else if(wins>=1){rank="HOPEFUL TOURIST";emoji="🥉";desc="You landed a few blows, but Bártolo still runs the Chiado.";}
+  else {rank="EASILY DEFEATED";emoji="😔";desc="Bártolo has framed your folio and hung it behind the desk as a trophy.";}
+
+  stage.innerHTML=`
+  <div class="panel resolve">
+    <div style="font-size:3rem">${emoji}</div>
+    <div class="big" style="color:var(--wood-dark)">${rank}</div>
+    <p>${desc}</p>
+    ${progressDots()}
+    <div style="display:flex;gap:20px;justify-content:center;flex-wrap:wrap;margin:14px 0">
+      <div class="wallet" style="min-width:140px"><b>${wins}/5</b><span>disputes won</span></div>
+      <div class="wallet" style="min-width:140px;background:var(--green)"><b>€${state.euro}</b><span>of €${maxEuro} reclaimed</span></div>
+    </div>
+    <button class="btn" onclick="showStart()">Check out & play again 🚋</button>
+    <p style="font-size:.75rem;color:#8a6a44;margin-top:14px">Obrigado for staying at the Hotel Estrela de Lisboa. Please leave a review Bártolo won't like.</p>
+  </div>`;
+}
+
+/* boot */
+showStart();
+</script>
+</body>
+</html>
